@@ -1,5 +1,7 @@
 # pi 个人配置 · 多设备迁移安装指南
 
+> **适用版本**：pi coding agent **≥ 1.8.0**（扩展固定版本按 2026-12 的 npm 最新版校对）。
+
 > **这份文档的用途**：把这套统一的 pi 配置部署到任意新设备（Windows / macOS / Linux）。所有因设备、系统、个人习惯而异的项，**必须先询问用户再写入，绝不硬编码**。
 >
 > **执行者**：pi 编程助手（你）。请逐阶段执行，遇到"询问用户"的地方停下来等用户回答后再继续。
@@ -18,7 +20,8 @@ node --version 2>/dev/null; npm --version 2>/dev/null
 pi --version 2>/dev/null
 gh --version 2>/dev/null && echo "gh: 已装" || echo "gh: 未装"
 code --version 2>/dev/null && echo "vscode: 已装" || echo "vscode: 未装"
-which bash# 探测其他 agent harness 的 skills 目录是否存在（供阶段 1 问 I 用）
+which bash
+# 探测其他 agent harness 的 skills 目录是否存在（供阶段 1 问 I 用）
 for d in ~/.claude/skills ~/.codex/skills ~/.agents/skills ~/.cursor/skills ~/.pi/agent/skills; do
   [ -d "$d" ] && echo "skills 源存在: $d" || echo "skills 源缺失: $d"
 done
@@ -29,7 +32,7 @@ done
 # 探测 models.json 是否已配 provider/model（供阶段 1 问 A1b 用）
 [ -f "$HOME/.pi/agent/models.json" ] && echo "models.json: 已存在" || echo "models.json: 无"
 # 探测 rpiv-ask-user-question 是否已安装（访谈要用的结构化提问工具）
-if [ -d "~/.pi/agent/npm/node_modules/@juicesharp/rpiv-ask-user-question" ]; then
+if [ -d "$HOME/.pi/agent/npm/node_modules/@juicesharp/rpiv-ask-user-question" ]; then
   echo "rpiv-ask-user-question: 已装"
 else echo "rpiv-ask-user-question: 未装"; fi
 ```
@@ -37,7 +40,7 @@ else echo "rpiv-ask-user-question: 未装"; fi
 记录结果：
 - `OS` → `MINGW*`/`MSYS*` 视为 Windows（Git Bash）；`Darwin` = macOS；`Linux` = Linux
 - `HOME` → 用户主目录，后续所有 `~` 都展开成它
-- 判断 pi 是否已装、gh/vscode 是否已装
+- 判断 pi 是否已装、gh/vscode 是否已装；**pi 版本 < 1.8.0** → 先建议用户 `pi update`（本指南按 1.8.0 校对；内置 MCP、`tuiMode`、`notices.*` 等需较新版本）
 - **skills 源存在/缺失清单** → 直接用于阶段 1 问题 I，已存在的源作为可选项提示用户
 - **MCP 配置源存在清单** → 直接用于阶段 1 问题 K25；有存在的才推荐选 A 迁移，一个都没有则推荐 B 手动添加
 - **rpiv-ask-user-question 是否已装** → 未装则先进阶段 0.5 安装它，再开始访谈
@@ -59,7 +62,7 @@ else echo "rpiv-ask-user-question: 未装"; fi
 ### 安装步骤（未装时）
 
 1. 读取现有 `<HOME>/.pi/agent/settings.json`（不存在则视为 `{}`）。
-2. 确保 `packages` 数组里包含 `"npm:@juicesharp/rpiv-ask-user-question@2.12.0"`；若已有 `packages` 就追加这一项（去重），没有就新建。
+2. 确保 `packages` 数组里包含 `"npm:@juicesharp/rpiv-ask-user-question@2.16.0"`；若已有 `packages` 就追加这一项（去重），没有就新建。也可直接 `pi install npm:@juicesharp/rpiv-ask-user-question@2.16.0`（pi 自带命令，会自动改写 settings.json 的 `packages`）。
 3. 保留用户既有的 `defaultProvider`/`defaultModel`/`shellPath`/`theme` 等字段不动，只动 `packages`。
 4. 写回 `settings.json`，用 `python -m json.tool` 校验合法。
 5. **提示用户重启 pi**：
@@ -319,11 +322,11 @@ else echo "rpiv-ask-user-question: 未装"; fi
       - 用户可事后用 `/starship` → Customize footer 交互调优。
     > J17–J22 仅在「基础模式」时提问；高级模式直接跳到 J23。
 17. **配色板 `palettePreset`**？
-    - 常见值：`ocean`（冷蓝绿，默认）/`dark`/`light`/`solarized`。让用户选，不确定则 `ocean`。
+    - 可选值：`ocean`（冷蓝绿，默认）/`tokyo-night`/`sunset`/`forest`/`candy`/`neon`/`mono`/`custom`。让用户选，不确定则 `ocean`。
 18. **密度 `density`**？
-    - `compact`（紧凑，默认）/`normal`/`comfortable`。让用户选。
+    - `compact`（紧凑，默认）/`cozy`（宽松）。让用户选。
 19. **段分隔符 `separator`**？
-    - `dot`（点·，默认）/`bar`（竖线│）/`none` 等。让用户选。
+    - `none`（无，默认）/`dot`（点·）/`bar`（竖线│）/`powerline`/`round`。让用户选。
 20. **模型名截断**？
     - 是否启用：`true`（默认）/`false`（不截断）
     - 截断长度：默认 `40`；可改（如 20 更短、60 更长）
@@ -333,14 +336,15 @@ else echo "rpiv-ask-user-question: 未装"; fi
 22. **扩展状态图标 `extensionStatusIcons`**？
     - 默认 `goal: ◎`、`mcp:*: ◈`。让用户自定义 emoji/字符，或保持默认，或删掉该段。
 23. **命令放行插件**？三选一（严格互斥，决定装哪个扩展、写哪个配置、后续问什么）：
-    - **`@gotgenes/pi-permission-system`（规则匹配，默认推荐）**：用 allow/ask/deny 规则逐条匹配命令（glob，last-match-wins），无匹配默认 `ask`。也管 path（跨工具横切，防 symlink 绕过）/external_directory/mcp/skill。零模型开销。可叠加 yoloMode 把所有 `ask` 自动放行（仅显式 `deny` + fail-closed 拦）。→ 选 A 后再问 J23b（yoloMode 开/关）。
+    - **`@gotgenes/pi-permission-system`（规则匹配，默认推荐）**：用 allow/ask/deny 规则逐条匹配命令（glob，last-match-wins），无匹配默认 `ask`。也管 path（跨工具横切，防 symlink 绕过）/external_directory/mcp/skill。零模型开销。未匹配命令默认策略二选一：`allow`（仅显式 `deny` + fail-closed 拦）或 `ask`（弹人工）。→ 选 A 后再问 J23b（未匹配默认 allow/ask）。
     - **`@ogulcancelik/pi-auto-permissions`（模型语义判断）**：守护模型读会话上下文逐条判断——用户在对话里授权过的命令自动放行、违反约束的拦、未明确授权的弹人工、高风险永远要确认。**只管 bash**（不管 path/external_directory）；每条 guarded 命令一次模型调用（有成本/延迟）。→ 选 B 后再问 J23b（reviewer 用哪个 provider/model + 哪些命令设 guarded）。
-    - **不装**：pi 原生行为——**所有 bash/文件操作直接执行，无任何确认**（pi 不含内置 permission popups）。⚠️ 这是**最不安全**的（连 yolo 的 deny 兜底都没有），不是“每次问”；仅适合完全可信的隔离环境。
-    > A 与 B 严格二选一（都 gate bash，同装会双重弹窗）。默认建议 A（本地开发，规则 + deny 兜底 + 可选 yolo）。
-23b. **（J23=A 时）yoloMode 开/关**？
-    - 开：未匹配命令自动放行（仅 deny 拦），状态栏显示 `🔌 yolo`。打扰最少。
-    - 关：未匹配命令弹人工（双击确认），更安全但烦。
-    - 默认建议：本地开发选开，重要/共享机器选关。
+    - **不装**：pi 原生行为——**所有 bash/文件操作直接执行，无任何确认**（pi 不含内置 permission popups）。⚠️ 这是**最不安全**的（连规则匹配的 deny 兜底都没有），不是“每次问”；仅适合完全可信的隔离环境。
+    > A 与 B 严格二选一（都 gate bash，同装会双重弹窗）。默认建议 A（本地开发，规则 + deny 兜底 + 未匹配默认可选）。
+23b. **（J23=A 时）未匹配命令默认 allow/ask**？（写入 bash 段与 external_directory 段的 `"*"`）
+    - `allow`：未匹配命令自动放行（仅 deny 拦），打扰最少。
+    - `ask`：未匹配命令弹人工（双击确认），更安全但烦。
+    - 默认建议：本地开发选 `allow`，重要/共享机器选 `ask`。
+    > ≥45.0.0 已移除 `yoloMode`（写了会警告且不生效）；其替代品 **auto-approve 只能按会话设置**（启动 `pi --auto-approve` 或会话内 `/permission-system:auto-approve on`），不能写进配置文件。选 `ask` 又想连续工作时用它临时放行。
     **（J23=B 时）auto-permissions 配置**：
     - reviewer 用哪个 provider/model（建议用低价 model，如 cannbot glm-5.2 或 flash）+ `reasoningEffort`/`timeoutMs`
     - 哪些命令设 `guarded`（模型审）vs `convention`（直接拦）——通常危险动作（commit/push/publish/rm 等）设 guarded，约定违规设 convention
@@ -404,15 +408,14 @@ else echo "rpiv-ask-user-question: 未装"; fi
 
 ```json
 {
-  "lastChangelogVersion": "<按当前 pi 版本>",
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
   "theme": "dark",
   "defaultProvider": "<A1>",
   "defaultModel": "<A1>",
   "shellPath": "<B4 仅 Windows 写；mac/linux 删此行>",
   "externalEditor": "<C5 用 vscode 则写 'code --wait'；否则删此行>",
-  "showCacheMissNotices": true,
+  "notices": { "cacheMisses": true, "compactionCosts": true },
   "collapseChangelog": true,
-  "enableInstallTelemetry": false,
   "enableAnalytics": false,
   "defaultThinkingLevel": "high",
   "compaction": {
@@ -435,33 +438,45 @@ else echo "rpiv-ask-user-question: 未装"; fi
     <I15: 用户勾选的 skills 源路径列表，每项为字符串，如 "~/.claude/skills"、"~/.codex/skills"；没选任何源则删掉整个 skills 字段>
   ],
   "packages": [
-    "npm:@gotgenes/pi-permission-system@40.0.2",
-    "npm:@gotgenes/pi-subagents@23.2.0",
+    "npm:@gotgenes/pi-permission-system@46.1.1",
+    "npm:@gotgenes/pi-subagents@26.0.2",
     "npm:@gotgenes/pi-subagents-worktrees@0.3.3",
-    "npm:@juicesharp/rpiv-ask-user-question@2.12.0",
-    "npm:@juicesharp/rpiv-todo@2.12.0",
-    "npm:@narumitw/pi-goal@0.54.11",
-    "npm:@narumitw/pi-plan-mode@0.59.2",
-    "npm:@narumitw/pi-statusline@0.50.2",
-    "npm:pi-web-access@0.37.0"
+    "npm:@juicesharp/rpiv-ask-user-question@2.16.0",
+    "npm:@juicesharp/rpiv-todo@2.16.0",
+    "npm:@narumitw/pi-goal@0.55.12",
+    "npm:@narumitw/pi-plan-mode@0.64.0",
+    "npm:@narumitw/pi-statusline@0.51.6",
+    "npm:pi-web-access@0.48.0"
   ]
 }
 ```
 
 **packages 取舍规则**：
-- **命令放行插件（J23）**：A → 保留 `"npm:@gotgenes/pi-permission-system@40.0.2"`；B → 删该行、加 `"npm:@ogulcancelik/pi-auto-permissions@0.1.4"`；C → 删该行且不加替代。A 与 B 严格互斥，不能共存。
-- **状态栏模式（J16）**：基础 → 保留 `"npm:@narumitw/pi-statusline@0.50.2"`；高级 → 删该行、加 `"npm:@narumitw/pi-starship@0.58.0"`；不装 → 删该行且不加替代。基础与高级不能共存。
+- **命令放行插件（J23）**：A → 保留 `"npm:@gotgenes/pi-permission-system@46.1.1"`（≥45.0.0 才是 auto-approve 取代 yoloMode 的版本）；B → 删该行、加 `"npm:@ogulcancelik/pi-auto-permissions@0.1.4"`；C → 删该行且不加替代。A 与 B 严格互斥，不能共存。
+- **状态栏模式（J16）**：基础 → 保留 `"npm:@narumitw/pi-statusline@0.51.6"`；高级 → 删该行、加 `"npm:@narumitw/pi-starship@0.69.0"`；不装 → 删该行且不加替代。基础与高级不能共存。
 - **MCP**：pi 内置 MCP 支持，**不需要任何扩展**（不要安装 pi-mcp-adapter 等第三方 MCP 扩展，它们会顶替内置实现并触发命令冲突警告）。
 - 用户不要语音 → 不变（rpiv-voice 本就不在清单里，默认不装）
-- 用户用 rtk → 追加 `"npm:pi-rtk-optimizer@0.9.0"`；用户要语音 → 追加 `"npm:@juicesharp/rpiv-voice@2.12.0"`
+- 用户用 rtk → 追加 `"npm:pi-rtk-optimizer@0.9.0"`；用户要语音 → 追加 `"npm:@juicesharp/rpiv-voice@2.16.0"`
 - **以下 6 个扩展均为选装（默认不在清单里，逐项问用户是否需要，需要才追加）：**
-  - **LSP 语言服务**（按 G12）：写了 TS/JS → 追加 `"npm:@narumitw/pi-lsp@0.49.9"`；都不写 → 不加。
-  - **GitHub PR**（按 Q6）：用户用 gh → 追加 `"npm:@narumitw/pi-github-pr@0.49.8"`；不用 → 不加。
-  - **多语言支持**（`@juicesharp/rpiv-i18n`）：用户需要界面/输出多语言 → 追加 `"npm:@juicesharp/rpiv-i18n@2.12.0"`；不需要 → 不加（pi 默认英文界面）。
-  - **git worktree 管理**（`@narumitw/pi-worktree`）：用户需要 worktree 多分支并行 → 追加 `"npm:@narumitw/pi-worktree@0.51.8"`；不需要 → 不加。
-  - **后台任务**（`pi-background-tasks`）：用户需要长任务后台运行 + 更新检查 → 追加 `"npm:pi-background-tasks@2.6.9"`；不需要 → 不加。
-  - **持久记忆**（`pi-hermes-memory`）：用户需要跨会话持久记忆 → 追加 `"npm:pi-hermes-memory@0.9.10"`；不需要 → 不加。
-- **版本号说明**：上面固定了精确版本号以保证可复现安装。注意精确版本**不会被 `pi update --extensions` 自动升级**（它只做安装对账）；想升级需 `pi install npm:<包名>@latest` 重新安装，或干脆去掉版本号/写 `@latest` 让每次安装都取最新（代价是失去可复现性）。
+  - **LSP 语言服务**（按 G12）：写了 TS/JS → 追加 `"npm:@narumitw/pi-lsp@0.49.14"`；都不写 → 不加。
+  - **GitHub PR**（按 Q6）：用户用 gh → 追加 `"npm:@narumitw/pi-github-pr@0.49.11"`；不用 → 不加。
+  - **多语言支持**（`@juicesharp/rpiv-i18n`）：用户需要界面/输出多语言 → 追加 `"npm:@juicesharp/rpiv-i18n@2.16.0"`；不需要 → 不加（pi 默认英文界面）。
+  - **git worktree 管理**（`@narumitw/pi-worktree`）：用户需要 worktree 多分支并行 → 追加 `"npm:@narumitw/pi-worktree@0.51.17"`；不需要 → 不加。
+  - **后台任务**（`pi-background-tasks`）：用户需要长任务后台运行 + 更新检查 → 追加 `"npm:pi-background-tasks@2.6.10"`；不需要 → 不加。
+  - **持久记忆**（`pi-hermes-memory`）：用户需要跨会话持久记忆 → 追加 `"npm:pi-hermes-memory@0.11.0"`；不需要 → 不加。
+- `pi-subagents-worktrees` 必须排在 `pi-subagents` 之后（它会复用后者的安装）。
+- **版本号说明**：上面固定了精确版本号以保证可复现安装（按 2026-12 的 npm 最新版校对）。注意精确版本**不会被 `pi update --extensions` 自动升级**（它只做安装对账）；想升级需 `pi install npm:<包名>@latest` 重新安装，或干脆去掉版本号/写 `@latest` 让每次安装都取最新（代价是失去可复现性）。
+
+**settings.json 可选增强项**（pi 1.8.0，按需追加，默认不写）：
+- `"tuiMode": "regular"`：1.8.0 默认 `"fullscreen"`（全屏 TUI）；习惯传统滚动终端输出的选 `"regular"`。
+- `"quietStartup": true`：隐藏启动头与已加载资源列表（`"header"` 只保留版本行）。
+- `"defaultProjectTrust": "ask"`：首次在含 `.pi/` 的项目里运行时是否信任项目级配置（`ask`/`always`/`never`，默认 `ask`；仅能写在 `~/.pi/agent/settings.json`）。
+- `"cacheWarming": "idle"`：空闲时保持 provider prompt cache 热（默认 `"idle"`，最多 30 分钟；`"off"` 省钱）。
+- `"transport": "auto"`：provider 传输方式偏好（`sse`/`websocket`/`websocket-cached`），连不上流式时再调。
+- `"shellCommandPrefix": "rtk "`：每条 shell 命令前缀，配合 rtk 时可用。
+- `"httpProxy": "http://127.0.0.1:7890"`：pi 自身 HTTP 客户端代理（仅 agent 目录设置）。
+- `"notices"`：各费用/丢弃提示开关（`cacheMisses`/`cacheWarming`/`compactionCosts`/`reasoningDrops`，默认全 `false`）。
+- `"extensions": ["-builtin:mcp"]`：关闭某个内置扩展（内置有 `mcp`/`llama.cpp`/`codemode`/`tool-search`）。
 
 **skills 取舍规则**：
 - `enableSkillCommands: true` 固定写（启用 `/skill:name` 斜杠命令）。
@@ -478,12 +493,13 @@ else echo "rpiv-ask-user-question: 未装"; fi
 **结构**：
 ```json
 {
+  "$schema": "https://pi.dev/schemas/models.schema.json",
   "providers": {
     "<provider名>": {
       "name": "<显示名>",
       "baseUrl": "<API base URL>",
       "api": "openai-completions",
-      "apiKey": "<明文 key 或 \"{env:VAR_NAME}\">",
+      "apiKey": "<明文 key，或 \"$VAR_NAME\" / \"${VAR_NAME}\" 引用环境变量，或 \"!command\" 从命令输出读取>",
       "authHeader": true,
       "headers": { "<自定义头>": "<值>" },
       "compat": { "supportsDeveloperRole": false, "thinkingFormat": "deepseek" },
@@ -505,8 +521,8 @@ else echo "rpiv-ask-user-question: 未装"; fi
 ```
 
 **字段说明**：
-- `api`：`openai-completions` / `openai-responses` / `azure-openai-responses` / `anthropic` 等，取决于 provider 兼容哪种。
-- `apiKey`：可明文，也可 `"{env:VAR_NAME}"` 引用环境变量（**推荐**，避免 key 进 git）。
+- `api`：`openai-completions` / `openai-responses` / `azure-openai-responses` / `anthropic-messages` 等，取决于 provider 兼容哪种（省略时 pi 按 baseUrl 自动检测）。
+- `apiKey`：可明文，也可 `"$VAR_NAME"` / `"${VAR_NAME}"` 引用环境变量（**推荐**，避免 key 进 git），或 `"!command"` 从命令输出读取。`headers` 的值同样支持这三种写法。（旧版 `{env:VAR_NAME}` 写法 1.8.0 不支持）
 - `compat`：`supportsDeveloperRole`、`thinkingFormat`（`deepseek`/`qwen`）等兼容开关。
 - `thinkingLevelMap`：把 pi 的思考档映射到 provider 的值；某档设 `null` 表示“接受但透传空”。
 - **`cost`**：**美元 / 每百万 token** 费率。`input`=未命中缓存的输入、`output`=输出、`cacheRead`=缓存命中读取、`cacheWrite`=缓存写入。**省略则默认全零**。
@@ -525,11 +541,14 @@ else echo "rpiv-ask-user-question: 未装"; fi
 **取舍规则**：
 - 保留用户既有 models.json 里的 provider/model/key，只按访谈增删或补 `cost`。
 - 多 provider 各自独立块；同一 model id 在不同 provider 下分别定义。
-- `apiKey` 强烈建议用 `"{env:VAR_NAME}"`，把 key 放环境变量，models.json 才能安全进 git。
+- `apiKey` 强烈建议用 `"$VAR_NAME"`，把 key 放环境变量，models.json 才能安全进 git。
+- 1.8.0 可选字段（需要再加）：`"$schema"`（编辑器校验）、provider 级 `"promptCache": { "short": ..., "long": ... }`（配合 settings 的 `cacheWarming`）、`"modelOverrides"`、模型级 `"samplingParams"` / `"inputLimits"` / `"cost.tiers"`。详见 pi 自带文档 `docs/models-configuration.md`。
 
 ---
 
-### 3.3 `web-search.json` → `<HOME>/.pi/web-search.json`（注意在 `.pi/` 下，不在 `.pi/agent/`）
+### 3.3 `web-search.json` → `<HOME>/.pi/agent/web-search.json`（与 settings.json 同目录）
+
+> pi-web-access ≥ 0.28.0 默认读 `~/.pi/agent/web-search.json`；旧位置 `~/.pi/web-search.json` 仅为兼容保留，新配置一律写到 `~/.pi/agent/` 下。
 
 ```json
 {
@@ -588,15 +607,15 @@ else echo "rpiv-ask-user-question: 未装"; fi
 
 ```json
 {
-  "palettePreset": "<J17: ocean/dark/light/solarized>",
-  "density": "<J18: compact/normal/comfortable>",
-  "separator": "<J19: dot/bar/none>",
+  "palettePreset": "<J17: ocean/tokyo-night/sunset/forest/candy/neon/mono，默认 ocean>",
+  "density": "<J18: compact/cozy，默认 compact>",
+  "separator": "<J19: none/dot/bar/powerline/round>",
   "segments": <J16: 用户勾选的段数组，从 ["model","thinking","cwd","branch","context","cache","cost"] 中取子集>,
   "segmentText": {
     "model": {
       "truncationLength": <J20: 默认 40；false 不截断则删整段 model>,
       "truncationSymbol": "…",
-      "truncationDirection": "<J20: middle/end>"
+      "truncationDirection": "<J20: middle/end/start，新默认 start>"
     },
     "context": {
       "prefix": "<J21: 默认 'ctx '>",
@@ -645,21 +664,23 @@ $brand$model$thinking$directory$git_branch$git_status$activity$context$time"""
 
 **取舍**：用户不用 gh（C6=否）→ 删掉整个 `"gh": [...]` 行。
 
+> 0.64.0 新增：Plan 侧栏（`F4` 开关）、讨论模式 `Alt+S`（旧版是 `F2`）、`/plan settings` / `/plan tools` / `/plan export` / `/plan exit`。以上 5 个配置键在 0.64.0 全部仍有效。
+
 ---
 
 ### 3.6 `pi-goal.json` → `<HOME>/.pi/agent/pi-goal.json`
 
 ```json
 {
-  "toolVisibility": "after-first-goal",
-  "experimental": { "goals": false },
   "rpc": { "enabled": false },
   "continuationLimits": {
-    "automaticTurns": <H14: 默认 20>,
-    "noProgressTurns": <H14: 默认 5>
+    "automaticTurns": <H14: 默认 25；写 null 表示不限>,
+    "noProgressTurns": <H14: 默认 3>
   }
 }
 ```
+
+> `toolVisibility` 与 `experimental.goals` 已在 0.55.x 移除（写了会被忽略），不要保留旧文件里的这两个键。
 
 ---
 
@@ -669,7 +690,7 @@ $brand$model$thinking$directory$git_branch$git_status$activity$context$time"""
 {
   "maxConcurrent": <H13: 默认 4>,
   "defaultMaxTurns": 12,
-  "graceTurns": 3,
+  "wrapUpTurns": 3,
   "consumedSessionRetentionMinutes": 10,
   "unconsumedSessionRetentionMinutes": 120,
   "abortAllOnInterrupt": false
@@ -754,7 +775,6 @@ $brand$model$thinking$directory$git_branch$git_status$activity$context$time"""
   "$schema": "https://raw.githubusercontent.com/gotgenes/pi-packages/main/packages/pi-permission-system/schemas/permissions.schema.json",
   "debugLog": false,
   "permissionReviewLog": true,
-  "yoloMode": <J23: true=自动放行 / false=保守模式，默认 true>,
   "doublePressToConfirm": true,
   "toolInputPreviewMaxLength": 400,
   "toolTextSummaryMaxLength": 120,
@@ -783,7 +803,7 @@ $brand$model$thinking$directory$git_branch$git_status$activity$context$time"""
     "find": "allow",
     "ls": "allow",
     "bash": {
-      "*": "ask",
+      "*": <J23b: "allow"=未匹配自动放行 / "ask"=未匹配弹窗，默认 "allow">,
       "cat *": "allow",
       "head *": "allow",
       "tail *": "allow",
@@ -849,7 +869,7 @@ $brand$model$thinking$directory$git_branch$git_status$activity$context$time"""
     "mcp": "allow",
     "skill": "allow",
     "external_directory": {
-      "*": "ask",
+      "*": <J23b: 同 bash 段，默认 "allow">,
       "~/.pi/agent/*": "allow",
       "<B3: npm 全局 node_modules 绝对路径>/**": "allow"
     }
@@ -862,7 +882,8 @@ $brand$model$thinking$directory$git_branch$git_status$activity$context$time"""
 - 用户不写 Rust（G12 不含 Rust）→ 删 `cargo test *`、`cargo check *`、`cargo fmt --all --check` 三条
 - `external_directory` 的 npm 路径用阶段 0 探测的 `npm root -g` 结果（绝对路径），让用户确认
 - `piInfrastructureReadPaths` 用 `~/.pi/agent/**` 跨平台，无需改
-- J23 选 A 且 yoloMode 关 → 把 `yoloMode` 设 `false`；开 → `true`（默认）
+- J23b 选 `allow` → bash 段与 external_directory 段的 `"*"` 均设 `"allow"`；选 `ask` → 均设 `"ask"`。不要写 `yoloMode`（≥45.0.0 已不读取，仅告警）
+- 无论选哪种，`bash -c`/`eval`/`sudo`/`env`/`xargs`/`find -exec` 等包装命令会被强制提升为 `ask`（`allow` 无法放行），只能手动确认或用会话级 auto-approve
 
 #### 3.10b B：`pi-auto-permissions/config.json` → `<HOME>/.pi/agent/pi-auto-permissions/config.json`
 
@@ -891,7 +912,7 @@ $brand$model$thinking$directory$git_branch$git_status$activity$context$time"""
 
 #### 3.10c C：不装（无配置文件）
 
-J23=C 时不写任何权限配置文件，packages 也不加 permission 扩展。pi 用原生行为：所有 bash/文件操作直接执行，无确认、无 deny、无 yolo。仅适合完全可信的隔离环境。
+J23=C 时不写任何权限配置文件，packages 也不加 permission 扩展。pi 用原生行为：所有 bash/文件操作直接执行，无确认、无 deny 兜底。仅适合完全可信的隔离环境。
 
 ---
 
@@ -906,8 +927,10 @@ pi-background-tasks 的 footer 更新提示（`🔌 bg ⬆ vX /bg-update`）由�
 仅当第 5 轮 J24 选“关”时，往用户的 shell 启动文件写：
 ```sh
 export PI_BG_DISABLE_UPDATE_CHECK=1
-# 或 PI_OFFLINE=1（会连带关闭更多联网检查）
+# 或 PI_OFFLINE=1（pi 自身的开关：关闭启动时对 pi.dev 的全部联网请求，含版本检查与模型目录刷新；等价于启动参数 --offline）
+# 或 PI_SKIP_VERSION_CHECK=1（只关 pi 的版本检查，保留模型目录刷新）
 ```
+- `PI_BG_DISABLE_UPDATE_CHECK` 是 **pi-background-tasks 扩展**的变量；`PI_OFFLINE` / `PI_SKIP_VERSION_CHECK` 是 **pi 本体**的变量。
 - Windows Git Bash → `~/.bashrc` 或 `~/.bash_profile`
 - macOS/Linux → `~/.zshrc` / `~/.bashrc`
 - 或在系统环境变量里加 `PI_BG_DISABLE_UPDATE_CHECK=1`
@@ -958,7 +981,7 @@ pi 内置 MCP 支持从该文件读取**用户级** server（项目级在 `<项�
 2. **文件清单**：`find <HOME>/.pi -type f -name "*.json" | grep -v sessions | grep -v node_modules`，对照阶段 3 应有：
    - `.pi/agent/settings.json`
    - `.pi/agent/models.json`（若写了 provider/费率）
-   - `.pi/web-search.json`
+   - `.pi/agent/web-search.json`（旧位置 `.pi/web-search.json` 也可）
    - `.pi/agent/pi-statusline.json`（基础模式）或 `.pi/agent/pi-starship.toml`（高级模式）
    - `.pi/agent/pi-plan-mode.json`
    - `.pi/agent/pi-goal.json`
@@ -967,12 +990,13 @@ pi 内置 MCP 支持从该文件读取**用户级** server（项目级在 `<项�
    - `.pi/agent/pi-lsp.json`（若装 `@narumitw/pi-lsp`）
    - `.pi/agent/extensions/pi-permission-system/config.json`（J23=A）或 `.pi/agent/pi-auto-permissions/config.json`（J23=B）
    - `.pi/agent/mcp.json`（若配置了 MCP）
-3. **重启 pi**：让 pi 读取 `settings.json` 的 `packages` 自动 `npm install` 全部扩展。
+3. **重启 pi**：让 pi 读取 `settings.json` 的 `packages` 自动 `npm install` 全部扩展。首次在含 `.pi/` 的项目目录启动时会弹「是否信任项目配置」，按需选。
 4. **装后验证**：
+   - `pi --version` ≥ 1.8.0；`pi config` 可列出已装包与内置扩展（应看到 `builtin:mcp`）
    - `gh auth status`（若用 gh）
    - `typescript-language-server --version` / `rust-analyzer --version`（若用对应 LSP）
    - pi 启动后状态栏应显示配置的段：基础模式见 J16 勾选段（默认 ocean 配色）；高级模式见 `pi-starship.toml` 的 `format` 拼出的样子
-5. **provider 凭证**：用 pi 的 `/provider` 命令配置访谈 A1 的 provider + API key（或写入 `auth.json`）。
+5. **provider 凭证**：用 pi 的 `/provider` 命令配置访谈 A1 的 provider + API key，或 `pi auth login <provider> --api-key`（`pi auth check` 验证）；也可写入 `auth.json`。
 6. **MCP 连接**（若写了 mcp.json）：跑 `pi mcp list`，每个 server 应显示 `connected`；失败的去 `/mcp` 看报错原因（通常是启动命令不在 PATH）。
 
 ---
@@ -1036,7 +1060,7 @@ pi 内置 MCP 支持从该文件读取**用户级** server（项目级在 `<项�
 | J21 | 上下文段 prefix/suffix | |
 | J22 | extensionStatusIcons 图标 | |
 | J23 | 命令放行插件（A pi-permission-system / B pi-auto-permissions / C 不装） | |
-| J23b | A: yoloMode 开/关；B: reviewer provider/model + guarded/convention 规则；C: 无 | |
+| J23b | A: 未匹配默认 allow/ask（bash + external_directory 的 `*`）；B: reviewer provider/model + guarded/convention 规则；C: 无 | |
 | J24 | 后台任务更新检查（开/关） | |
 | K25 | MCP 接入方式（A 迁移其他 harness 配置 / B 手动 pi mcp add / C 不用） | |
 

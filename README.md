@@ -1,6 +1,6 @@
 # 一键配置 Pi
 
-当你初次安装 [Pi](https://github.com/earendil-works/pi-coding-agent) 时，会发现缺少很多插件生态的支持，会特别难用，包括 Pi 自身的配置项。本仓库提供两样东西：一份 pi 配置指南、若干可复用 skill，均可「复制一段话发给 AI」自动安装。
+当你初次安装 [Pi](https://github.com/earendil-works/pi-coding-agent) 时，会发现缺少很多插件生态的支持，会特别难用，包括 Pi 自身的配置项。本仓库提供两样东西：一份 pi 配置指南、若干可复用 skill，均可「复制一段话发给 AI」自动安装。指南按 **pi ≥ 1.8.0** 校对（扩展固定版本为 2026-12 的 npm 最新版）。
 
 ---
 
@@ -22,15 +22,15 @@ https://github.com/SeanDictionary/One-click-configuration-of-Pi/blob/main/pi%E9%
 | 部分 | 文件 | 配什么 |
 |---|---|---|
 | **模型与 Provider** | `~/.pi/agent/models.json` | 自定义 provider（baseUrl/api/apiKey/compat/headers）+ 模型字段（id/contextWindow/maxTokens/thinkingLevelMap）+ **`cost` 费率**（美元/百万 token，不填则费用栏恒为 $0）。可选：AI 联网查官方定价自动填 |
-| **Pi 核心** | `~/.pi/agent/settings.json` | 主题、defaultProvider/Model、shellPath、externalEditor、扩展 packages、skills 来源、compaction、retry、并发、续轮、思考档 |
-| **联网** | `~/.pi/web-search.json` | 搜索/抓取路由、代理（ssrf）、GitHub clone 缓存、YouTube/PDF、autoOpenBrowser |
+| **Pi 核心** | `~/.pi/agent/settings.json` | 主题、defaultProvider/Model、shellPath、externalEditor、扩展 packages、skills 来源、compaction、retry、并发、续轮、思考档、notices；可选增强：tuiMode、quietStartup、defaultProjectTrust、cacheWarming、transport、httpProxy 等 |
+| **联网** | `~/.pi/agent/web-search.json`（≥0.28 新位置；旧 `~/.pi/web-search.json` 仍兼容） | 搜索/抓取路由、代理（ssrf）、GitHub clone 缓存、YouTube/PDF、autoOpenBrowser |
 | **状态栏** | `~/.pi/agent/pi-statusline.json` 或 `~/.pi/agent/pi-starship.toml` | 二选一：**基础模式**（JSON 勾选段+配色/密度/分隔符/截断）或 **高级模式**（原生 starship TOML，`$变量`+`($style)` 自由排版+`$fill`右对齐+多行+阈值变色+两步流程[先布局后样式]） |
 | **计划模式** | `~/.pi/agent/pi-plan-mode.json` | 思考档、计划期工具、safeSubcommands（git/gh 只读命令） |
 | **goal 续轮** | `~/.pi/agent/pi-goal.json` | 续轮上限（automaticTurns/noProgressTurns） |
-| **子代理** | `~/.pi/agent/subagents.json` | maxConcurrent、maxTurns、graceTurns、中断策略 |
+| **子代理** | `~/.pi/agent/subagents.json` | maxConcurrent、defaultMaxTurns、wrapUpTurns（旧键 graceTurns 已移除）、中断策略 |
 | **持久记忆** | `~/.pi/agent/hermes-memory-config.json` | 记忆策略、容量上限、会话搜索、自动整合 |
 | **LSP** | `~/.pi/agent/pi-lsp.json` | TS/JS、Rust 语言 server（按需，不写则不创建） |
-| **权限** | `~/.pi/agent/extensions/pi-permission-system/config.json` 或 `~/.pi/agent/pi-auto-permissions/config.json` | 命令放行三选一：A 规则匹配（allow/ask/deny + yolo）/ B 模型语义判断 / C 不装（原生全放行） |
+| **权限** | `~/.pi/agent/extensions/pi-permission-system/config.json` 或 `~/.pi/agent/pi-auto-permissions/config.json` | 命令放行三选一：A 规则匹配（allow/ask/deny，未匹配默认 allow 或 ask）/ B 模型语义判断 / C 不装（原生全放行） |
 | **模型融合** | `~/.pi/agent/fusion-models.json` | 多候选并行+评分合并（可选，默认不创建） |
 | **后台更新检查** | 环境变量 | `PI_BG_DISABLE_UPDATE_CHECK`（可选，默认开） |
 | **MCP** | `~/.pi/agent/mcp.json` | 内置 MCP 支持：stdio/HTTP server 配置，可从其他 harness（Claude Code/Codex/Cursor 等）一键迁移（可选） |
@@ -39,7 +39,7 @@ https://github.com/SeanDictionary/One-click-configuration-of-Pi/blob/main/pi%E9%
 
 | 包名 | 作用 | 安装 |
 |---|---|---|
-| `@gotgenes/pi-permission-system` 或 `@ogulcancelik/pi-auto-permissions` | 命令放行（二选一或都不装：A 规则匹配+yolo / B 模型语义判断 / C 原生全放行） | 按需（三选一） |
+| `@gotgenes/pi-permission-system` 或 `@ogulcancelik/pi-auto-permissions` | 命令放行（二选一或都不装：A 规则匹配（未匹配默认 allow/ask）/ B 模型语义判断 / C 原生全放行） | 按需（三选一） |
 | `@gotgenes/pi-subagents` | 子代理调度 | 必装 |
 | `@gotgenes/pi-subagents-worktrees` | 子代理 + worktree 协同 | 必装 |
 | `@juicesharp/rpiv-ask-user-question` | 结构化提问工具（访谈必备） | 必装 |
